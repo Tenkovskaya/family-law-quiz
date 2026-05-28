@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Своя игра — Семейное право</title>
+<style>
+  :root {
+    --bg-0: #0a0c12;
+    --bg-1: #14111c;
+    --card: rgba(255, 255, 255, 0.035);
+    --card-strong: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f3f4f6;
+    --muted: #8b8d96;
+    --accent: #5eead4;
+    --accent-soft: rgba(94, 234, 212, 0.15);
+    --success: #4ade80;
+    --danger: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg-0); }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 0%, rgba(94, 234, 212, 0.08), transparent 70%),
+      radial-gradient(ellipse 60% 50% at 80% 100%, rgba(167, 139, 250, 0.06), transparent 70%),
+      linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    padding: 40px 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .game {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 32px;
+  }
+  @media (max-width: 860px) {
+    .game { grid-template-columns: 1fr; }
+    .ladder-wrap { order: 2; }
+  }
+
+  .main { display: flex; flex-direction: column; gap: 24px; }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 6px;
+  }
+  .title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .title .dot { color: var(--accent); }
+  .subtitle {
+    font-size: 0.82rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .q-meta .points {
+    color: var(--accent);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .question-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 36px 32px;
+    font-size: 1.18rem;
+    line-height: 1.55;
+    font-weight: 400;
+    min-height: 130px;
+    display: flex;
+    align-items: center;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    position: relative;
+    overflow: hidden;
+  }
+  .question-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+    opacity: 0.7;
+  }
+
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 600px) {
+    .answers { grid-template-columns: 1fr; }
+  }
+
+  .answer {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    font-size: 1rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: left;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .answer:hover:not(:disabled) {
+    background: var(--card-strong);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .answer .letter {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.92rem;
+    min-width: 22px;
+    letter-spacing: 0.02em;
+  }
+  .answer:disabled { cursor: not-allowed; }
+  .answer.correct {
+    background: rgba(74, 222, 128, 0.12) !important;
+    border-color: var(--success) !important;
+  }
+  .answer.correct .letter { color: var(--success); }
+  .answer.wrong {
+    background: rgba(248, 113, 113, 0.1) !important;
+    border-color: var(--danger) !important;
+  }
+  .answer.wrong .letter { color: var(--danger); }
+  .answer.dim { opacity: 0.4; }
+
+  .ladder-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    max-height: 600px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ladder-title {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 12px;
+    padding: 0 6px;
+  }
+  .ladder {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 4px;
+  }
+  .ladder::-webkit-scrollbar { width: 4px; }
+  .ladder::-webkit-scrollbar-track { background: transparent; }
+  .ladder::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 2px;
+  }
+
+  .step {
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    transition: all 0.2s;
+  }
+  .step .num {
+    font-size: 0.72rem;
+    opacity: 0.6;
+    min-width: 22px;
+  }
+  .step .pts { font-weight: 500; }
+  .step.current {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .step.passed { color: var(--text); opacity: 0.5; }
+  .step.milestone .pts { color: #facc15; }
+  .step.milestone.passed .pts { color: #facc15; opacity: 0.7; }
+
+  .end-screen {
+    text-align: center;
+    padding: 60px 30px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .end-screen .label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 16px;
+  }
+  .end-screen h2 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin-bottom: 14px;
+    color: var(--text);
+  }
+  .end-screen .score {
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 20px 0 32px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .end-screen .score-unit {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-left: 8px;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .restart-btn {
+    background: var(--accent);
+    border: none;
+    color: #0a0c12;
+    padding: 14px 38px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .restart-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(94, 234, 212, 0.3);
+  }
+
+  .lifelines {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .lifeline {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.82rem;
+    transition: all 0.2s;
+  }
+  .lifeline:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .lifeline:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="main">
+    <div class="header">
+      <div class="title">Семейное право<span class="dot">.</span></div>
+      <div class="subtitle">Интеллектуальная игра</div>
+    </div>
+
+    <div id="play-area">
+      <div class="q-meta">
+        <span id="q-num">Вопрос 1 / 30</span>
+        <span class="points" id="q-points">100 очков</span>
+      </div>
+      <div class="question-box" id="question"></div>
+      <div class="answers" id="answers"></div>
+      <div class="lifelines">
+        <button class="lifeline" id="fifty" onclick="useFifty()">50 / 50</button>
+        <button class="lifeline" id="skip" onclick="useSkip()">Пропустить</button>
+      </div>
+    </div>
+
+    <div id="end-area" class="end-screen hidden">
+      <div class="label" id="end-label"></div>
+      <h2 id="end-title"></h2>
+      <div class="score"><span id="end-score">0</span><span class="score-unit">очков</span></div>
+      <button class="restart-btn" onclick="startGame()">Играть снова</button>
+    </div>
+  </div>
+
+  <div class="ladder-wrap">
+    <div class="ladder-title">Шкала очков</div>
+    <div class="ladder" id="ladder"></div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  { q: "Сколько лет должно быть ребёнку, чтобы суд обязательно спросил его мнение?", a: ["7 лет", "9 лет", "10 лет", "14 лет"], c: 2 },
+  { q: "Кто представляет интересы ребёнка в суде по спорам о воспитании?", a: ["Полиция", "Прокуратура", "Органы опеки и попечительства", "Адвокат отца"], c: 2 },
+  { q: "Может ли бабушка подать в суд, если невестка не даёт ей видеть внука?", a: ["Да", "Нет", "Только если внуку больше 10 лет", "Только с согласия отца"], c: 0 },
+  { q: "Что из перечисленного НЕ является основанием для лишения родительских прав?", a: ["Хронический алкоголизм", "Жестокое обращение", "Низкая зарплата", "Отказ забрать ребёнка из роддома"], c: 2 },
+  { q: "Как называется документ, который составляют органы опеки после проверки жилья?", a: ["Протокол", "Акт", "Приговор", "Заключение"], c: 1 },
+  { q: "На какой максимальный срок суд может ограничить родительские права?", a: ["3 месяца", "6 месяцев", "1 год", "3 года"], c: 1 },
+  { q: "Что теряет родитель при лишении родительских прав?", a: ["Право на алименты от ребёнка", "Право на общение с ребёнком", "Обязанность платить алименты", "Свою фамилию"], c: 1 },
+  { q: "Обязан ли лишённый прав родитель платить алименты?", a: ["Да", "Нет", "Только если ребёнок не усыновлён", "По решению суда в каждом случае индивидуально"], c: 0 },
+  { q: "Суд решил, что отец может видеть дочь по субботам. Мать записала дочь на кружок и говорит: «Не могу отдать». Что делать отцу?", a: ["Смириться", "Подать на алименты", "Обратиться к судебным приставам", "Забрать ребёнка из школы тайком"], c: 2 },
+  { q: "Через сколько месяцев после лишения прав можно подать на восстановление?", a: ["3 месяца", "6 месяцев", "1 год", "2 года"], c: 1 },
+  { q: "При споре о месте жительства ребёнка суд в первую очередь учитывает:", a: ["Желание матери", "Желание отца", "Мнение органов опеки", "Интересы ребёнка"], c: 3 },
+  { q: "Может ли мать тайно увезти ребёнка в другой город без согласия отца, если брак не расторгнут?", a: ["Да, она мать", "Нет, это нарушение прав отца", "Да, если ребёнку меньше 3 лет", "Да, с разрешения органов опеки"], c: 1 },
+  { q: "Как называется временная мера, когда суд отстраняет родителя от воспитания, но не лишает прав окончательно?", a: ["Лишение", "Ограничение", "Отстранение", "Дисквалификация"], c: 1 },
+  { q: "Может ли ребёнок 14 лет сам выбрать, с кем из родителей жить?", a: ["Да, его мнение решающее", "Нет, только с 16 лет", "Только с согласия опеки", "Нет, всегда решает суд"], c: 0 },
+  { q: "Кто имеет преимущественное право на опеку над ребёнком после лишения прав родителей?", a: ["Бабушка", "Тётя", "Дядя", "Все родственники равны, решает суд"], c: 3 },
+  { q: "Может ли суд запретить отцу общение с ребёнком, если психолог доказал, что это вредит психике ребёнка?", a: ["Да", "Нет", "Только если отец согласен", "Только на время экспертизы"], c: 0 },
+  { q: "Что такое «истребование ребёнка»?", a: ["Добровольная передача", "Возврат ребёнка через суд одному из родителей", "Усыновление", "Лишение прав"], c: 1 },
+  { q: "Восстановление родительских прав невозможно, если:", a: ["Прошло больше года", "Ребёнок против", "Ребёнок усыновлён и усыновление не отменено", "Родитель не платил алименты"], c: 2 },
+  { q: "Кто оплачивает психологическую экспертизу при споре о детях?", a: ["Государство", "Тот, кто её заказал", "Проигравшая сторона", "Поровну оба родителя"], c: 1 },
+  { q: "Может ли орган опеки немедленно забрать ребёнка из семьи без решения суда?", a: ["Да, при угрозе жизни и здоровью", "Нет, никогда", "Только с согласия родителей", "Только после заявления соседей"], c: 0 },
+  { q: "С какого возраста ребёнок даёт письменное согласие на смену фамилии при усыновлении?", a: ["7 лет", "8 лет", "10 лет", "14 лет"], c: 2 },
+  { q: "Что может сделать судебный пристав, если мать не даёт отцу видеть ребёнка по решению суда?", a: ["Наложить штраф", "Арестовать мать", "Передать ребёнка отцу", "Всё перечисленное"], c: 3 },
+  { q: "Является ли хронический алкоголизм основанием для лишения родительских прав?", a: ["Да", "Нет", "Только если есть жестокое обращение", "Только после двух лет лечения"], c: 0 },
+  { q: "Сколько раз суд может продлевать ограничение родительских прав?", a: ["Один раз", "Два раза", "Три раза", "Неограниченное количество раз"], c: 3 },
+  { q: "Может ли отец подать иск об определении места жительства ребёнка, если ребёнок живёт с матерью?", a: ["Да", "Нет", "Только если мать лишена прав", "Только после развода"], c: 0 },
+  { q: "Что означает термин «уклонение от воспитания»?", a: ["Жестокое обращение", "Родитель не забирает из школы, не кормит, не лечит", "Отказ платить алименты", "Смена места жительства"], c: 1 },
+  { q: "Может ли ребёнок 9 лет быть опрошен в суде?", a: ["Да, но его мнение не обязательно", "Нет, только с 10 лет", "Да, и оно обязательно", "Нет, только через психолога"], c: 0 },
+  { q: "Какое право сохраняется у родителя, лишённого родительских прав?", a: ["Право на общение", "Право на воспитание", "Право на наследование после ребёнка", "Право давать согласие на усыновление"], c: 2 },
+  { q: "Кто может быть истцом в суде о лишении родительских прав?", a: ["Только второй родитель", "Только органы опеки", "Только прокурор", "Второй родитель, опека, прокурор"], c: 3 },
+  { q: "Что первично при любом судебном решении о детях?", a: ["Желание матери", "Желание отца", "Интересы ребёнка", "Мнение опеки"], c: 2 }
+];
+
+const points = [
+  100, 200, 300, 500, 1000,
+  1500, 2000, 3000, 4000, 5000,
+  7500, 10000, 15000, 20000, 30000,
+  40000, 50000, 75000, 100000, 150000,
+  200000, 300000, 400000, 500000, 750000,
+  1000000, 2000000, 3000000, 5000000, 10000000
+];
+const milestones = [4, 9, 14, 19, 24, 29];
+
+let current = 0;
+let fiftyUsed = false;
+let skipUsed = false;
+
+const fmt = n => n.toLocaleString('ru-RU').replace(/,/g, ' ');
+
+function renderLadder() {
+  const ladder = document.getElementById('ladder');
+  ladder.innerHTML = '';
+  points.forEach((p, i) => {
+    const div = document.createElement('div');
+    let cls = 'step';
+    if (i === current) cls += ' current';
+    else if (i < current) cls += ' passed';
+    if (milestones.includes(i)) cls += ' milestone';
+    div.className = cls;
+    div.innerHTML = `<span class="num">${i + 1}</span><span class="pts">${fmt(p)}</span>`;
+    ladder.appendChild(div);
+  });
+  const currentEl = ladder.querySelector('.current');
+  if (currentEl) currentEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('q-num').textContent = `Вопрос ${current + 1} / ${questions.length}`;
+  document.getElementById('q-points').textContent = `${fmt(points[current])} очков`;
+  document.getElementById('question').textContent = q.q;
+  const answersDiv = document.getElementById('answers');
+  answersDiv.innerHTML = '';
+  const letters = ['А', 'Б', 'В', 'Г'];
+  q.a.forEach((a, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer';
+    btn.dataset.idx = i;
+    btn.innerHTML = `<span class="letter">${letters[i]}</span><span>${a}</span>`;
+    btn.onclick = () => selectAnswer(i, btn);
+    answersDiv.appendChild(btn);
+  });
+  document.getElementById('fifty').disabled = fiftyUsed;
+  document.getElementById('skip').disabled = skipUsed;
+}
+
+function selectAnswer(idx, btn) {
+  const q = questions[current];
+  const buttons = document.querySelectorAll('.answer');
+  buttons.forEach(b => b.disabled = true);
+
+  if (idx === q.c) {
+    btn.classList.add('correct');
+    setTimeout(() => {
+      current++;
+      if (current >= questions.length) endGame(true);
+      else { renderLadder(); renderQuestion(); }
+    }, 1100);
+  } else {
+    btn.classList.add('wrong');
+    buttons[q.c].classList.add('correct');
+    setTimeout(() => endGame(false), 1700);
+  }
+}
+
+function useFifty() {
+  if (fiftyUsed) return;
+  fiftyUsed = true;
+  const q = questions[current];
+  const wrong = [0, 1, 2, 3].filter(i => i !== q.c);
+  wrong.sort(() => Math.random() - 0.5);
+  const toHide = wrong.slice(0, 2);
+  document.querySelectorAll('.answer').forEach(btn => {
+    if (toHide.includes(+btn.dataset.idx)) {
+      btn.classList.add('dim');
+      btn.disabled = true;
+    }
+  });
+  document.getElementById('fifty').disabled = true;
+}
+
+function useSkip() {
+  if (skipUsed) return;
+  skipUsed = true;
+  current++;
+  if (current >= questions.length) endGame(true);
+  else { renderLadder(); renderQuestion(); }
+}
+
+function getWonPoints() {
+  if (current === 0) return 0;
+  if (current >= questions.length) return points[points.length - 1];
+  const lastPassed = current - 1;
+  const safeReached = milestones.filter(m => m <= lastPassed).pop();
+  return safeReached !== undefined ? points[safeReached] : 0;
+}
+
+function endGame(won) {
+  document.getElementById('play-area').classList.add('hidden');
+  const end = document.getElementById('end-area');
+  end.classList.remove('hidden');
+  if (won) {
+    document.getElementById('end-label').textContent = 'Поздравляем';
+    document.getElementById('end-title').textContent = 'Все вопросы пройдены';
+    document.getElementById('end-score').textContent = fmt(points[points.length - 1]);
+  } else {
+    document.getElementById('end-label').textContent = 'Игра окончена';
+    document.getElementById('end-title').textContent = `Дошли до вопроса ${current + 1}`;
+    document.getElementById('end-score').textContent = fmt(getWonPoints());
+  }
+}
+
+function startGame() {
+  current = 0;
+  fiftyUsed = false;
+  skipUsed = false;
+  document.getElementById('play-area').classList.remove('hidden');
+  document.getElementById('end-area').classList.add('hidden');
+  renderLadder();
+  renderQuestion();
+}
+
+startGame();
+</script>
+</body>
+</html>
